@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>TEST PREP CORE v15.6 - Limited Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, query, onSnapshot, addDoc, updateDoc, deleteDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'history-core-v15-4';
+
+        window.historyApp = {
+            db, auth, appId,
+            doc, setDoc, getDoc, collection, query, onSnapshot, addDoc, updateDoc, deleteDoc, getDocs,
+            signInWithCustomToken, signInAnonymously, onAuthStateChanged
+        };
+        
+        window.dispatchEvent(new Event('firebase-ready'));
+    </script>
+
+    <style>
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.45);
+            --glass-border: rgba(255, 255, 255, 0.5);
+            --ios-accent: #007AFF;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "Hiragino Kaku Gothic ProN", sans-serif;
+            background: linear-gradient(135deg, #e0e7ff 0%, #fef2f2 50%, #f0fdf4 100%);
+            background-attachment: fixed;
+            color: #1d1d1f;
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #initial-splash {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: #000000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.8s;
+            overflow: hidden;
+        }
+
+        #initial-splash::before {
+            content: '';
+            position: absolute;
+            width: 150%;
+            height: 150%;
+            background: radial-gradient(circle, rgba(0, 122, 255, 0.15) 0%, transparent 70%);
+            animation: rotateBg 10s linear infinite;
+        }
+
+        @keyframes rotateBg {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .splash-logo-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            z-index: 10;
+        }
+
+        .splash-icon {
+            font-size: 3.5rem;
+            color: #ffffff;
+            animation: iconFloat 3s ease-in-out infinite;
+            filter: drop-shadow(0 0 20px rgba(255,255,255,0.4));
+        }
+
+        @keyframes iconFloat {
+            0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 10px rgba(255,255,255,0.3)); }
+            50% { transform: translateY(-15px) scale(1.05); filter: drop-shadow(0 0 30px rgba(0, 122, 255, 0.6)); }
+        }
+
+        .splash-text-main {
+            font-size: 1.25rem;
+            font-weight: 900;
+            letter-spacing: 0.1em;
+            color: #ffffff;
+            text-transform: uppercase;
+            opacity: 0;
+            animation: textReveal 1.2s cubic-bezier(0.4, 0, 0.2, 1) forwards 0.5s;
+        }
+
+        @keyframes textReveal {
+            0% { opacity: 0; letter-spacing: 0.5em; transform: translateY(20px); }
+            100% { opacity: 1; letter-spacing: 0.3em; transform: translateY(0); }
+        }
+
+        .splash-text-sub {
+            font-size: 0.6rem;
+            font-weight: 700;
+            letter-spacing: 0.5em;
+            color: #007AFF;
+            text-transform: uppercase;
+            opacity: 0;
+            animation: fadeInSub 1s ease forwards 1.5s;
+        }
+
+        @keyframes fadeInSub {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .splash-loader-bar {
+            margin-top: 60px;
+            width: 160px;
+            height: 2px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 1px;
+            overflow: hidden;
+            position: relative;
+            z-index: 10;
+        }
+
+        .splash-loader-progress {
+            position: absolute;
+            top: 0; left: 0; height: 100%; width: 0%;
+            background: linear-gradient(90deg, transparent, #007AFF, #5AC8FA, transparent);
+            animation: fillProgress 3s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+        }
+
+        @keyframes fillProgress {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+
+        .bg-mesh {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            overflow: hidden;
+            filter: blur(80px);
+            opacity: 0.6;
+        }
+        .bg-blob {
+            position: absolute;
+            width: 500px; height: 500px;
+            border-radius: 50%;
+            animation: move 20s infinite alternate;
+        }
+
+        @keyframes move {
+            from { transform: translate(-10%, -10%); }
+            to { transform: translate(20%, 30%); }
+        }
+
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(25px) saturate(180%);
+            -webkit-backdrop-filter: blur(25px) saturate(180%);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+        }
+
+        .glass-dark {
+            background: rgba(0, 0, 0, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .ios-btn {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .ios-btn:active {
+            transform: scale(0.96);
+            filter: brightness(0.9);
+        }
+
+        .card-container { perspective: 1200px; width: 100%; height: 380px; }
+        .card-inner { 
+            position: relative; width: 100%; height: 100%; 
+            transition: transform 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            transform-style: preserve-3d; 
+        }
+        .card-inner.is-flipped { transform: rotateY(180deg); }
+        .card-face { 
+            position: absolute; width: 100%; height: 100%; 
+            backface-visibility: hidden; display: flex; align-items: center; 
+            justify-content: center; padding: 2.5rem; border-radius: 2.5rem; 
+            text-align: center; 
+        }
+        .card-front { background: var(--glass-bg); backdrop-filter: blur(20px); color: #1d1d1f; border: 1px solid white; font-size: 1.75rem; font-weight: 800; }
+        .card-back { background: #1d1d1f; color: white; transform: rotateY(180deg); font-size: 1.25rem; }
+
+        .tab-active { color: var(--ios-accent) !important; position: relative; }
+        .tab-active::after {
+            content: ''; position: absolute; bottom: -8px; width: 4px; height: 4px;
+            background: var(--ios-accent); border-radius: 50%;
+        }
+
+        .loading-overlay { z-index: 1000; background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(15px); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+
+        @keyframes pop {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop { animation: pop 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="pb-32">
+
+    <div id="initial-splash">
+        <div class="splash-logo-container">
+            <div class="splash-icon">
+                <i class="fas fa-shield-halved"></i>
+            </div>
+            <div class="text-center">
+                <h1 class="splash-text-main">TEST PREP CORE</h1>
+                <p class="splash-text-sub">CUSTOM LIMITED EDITION</p>
+            </div>
+        </div>
+        <div class="splash-loader-bar">
+            <div class="splash-loader-progress"></div>
+        </div>
+    </div>
+
+    <div class="bg-mesh">
+        <div class="bg-blob bg-indigo-300" style="top: 10%; left: 10%;"></div>
+        <div class="bg-blob bg-rose-200" style="bottom: 10%; right: 10%; animation-delay: -5s;"></div>
+    </div>
+
+    <div id="loading-overlay" class="hidden fixed inset-0 flex flex-col items-center justify-center loading-overlay">
+        <div class="w-10 h-10 border-4 border-indigo-100 border-t-indigo-600 rounded-full animate-spin mb-4"></div>
+        <p id="loading-text" class="font-bold text-indigo-900/60 text-xs tracking-widest uppercase">同期中</p>
+    </div>
+
+    <header class="glass fixed top-0 left-0 right-0 z-50 px-6 py-4 flex justify-between items-center rounded-b-[2rem]">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-slate-900 rounded-2xl flex items-center justify-center text-white shadow-lg">
+                <i class="fas fa-shield-halved"></i>
+            </div>
+            <div>
+                <h1 class="text-sm font-black tracking-tight leading-none text-slate-900">TEST PREP CORE</h1>
+                <p id="status-text" class="text-[8px] font-bold text-slate-400 mt-1 uppercase tracking-tighter text-emerald-600 italic">LIMITED EDITION v15.6</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <div id="test-counter" class="hidden flex items-center gap-2 bg-indigo-50 px-3 py-1.5 rounded-full border border-indigo-100">
+                <i class="fas fa-calendar-day text-indigo-500 text-[10px]"></i>
+                <span id="days-to-test" class="text-[10px] font-black text-indigo-600 uppercase">TEST D-??</span>
+            </div>
+            <div id="user-display" class="hidden flex items-center gap-2 bg-white/50 px-3 py-1.5 rounded-full border border-white/80 shadow-sm">
+                <i class="fas fa-user-circle text-slate-400 text-xs"></i>
+                <span id="header-username" class="text-[10px] font-black text-slate-700 truncate max-w-[60px]">Guest</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-xl mx-auto p-5 pt-28">
+        
+        <section id="section-year-select" class="space-y-6">
+            <h2 class="text-3xl font-black text-slate-900 px-4 mb-4">学年を選択</h2>
+            <div class="grid grid-cols-1 gap-4">
+                <button onclick="selectYear('一年')" class="glass p-10 rounded-[3rem] ios-btn flex items-center gap-6 border-white">
+                    <div class="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 shadow-sm font-black">1</div>
+                    <div class="text-left"><h3 class="font-black text-2xl text-slate-900">一年</h3></div>
+                </button>
+                <button onclick="selectYear('二年')" class="glass p-10 rounded-[3rem] ios-btn flex items-center gap-6 border-white">
+                    <div class="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 shadow-sm font-black">2</div>
+                    <div class="text-left"><h3 class="font-black text-2xl text-slate-900">二年</h3></div>
+                </button>
+                <button onclick="selectYear('三年')" class="glass p-10 rounded-[3rem] ios-btn flex items-center gap-6 border-white">
+                    <div class="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 shadow-sm font-black">3</div>
+                    <div class="text-left"><h3 class="font-black text-2xl text-slate-900">三年</h3></div>
+                </button>
+            </div>
+        </section>
+
+        <section id="section-term-select" class="hidden space-y-6">
+            <div class="px-4 mb-2">
+                <button onclick="switchTab('year-select')" class="bg-white/50 px-4 py-2 rounded-full text-slate-400 font-bold text-[10px] flex items-center gap-2 shadow-sm"><i class="fas fa-chevron-left"></i> 学年選択に戻る</button>
+            </div>
+            <h2 class="text-3xl font-black text-slate-900 px-4 mb-4"><span id="display-selected-year" class="text-indigo-500 mr-2">一年</span>の学期を選択</h2>
+            <div class="grid grid-cols-1 gap-4">
+                <button onclick="selectTerm('一学期')" class="glass p-8 rounded-[3rem] ios-btn flex items-center gap-6 border-white">
+                    <div class="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 shadow-sm font-black">1st</div>
+                    <div class="text-left"><h3 class="font-black text-xl text-slate-900">一学期</h3></div>
+                </button>
+                <button onclick="selectTerm('二学期')" class="glass p-8 rounded-[3rem] ios-btn flex items-center gap-6 border-white">
+                    <div class="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 shadow-sm font-black">2nd</div>
+                    <div class="text-left"><h3 class="font-black text-xl text-slate-900">二学期</h3></div>
+                </button>
+                <button onclick="selectTerm('三学期')" class="glass p-8 rounded-[3rem] ios-btn flex items-center gap-6 border-white">
+                    <div class="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 shadow-sm font-black">3rd</div>
+                    <div class="text-left"><h3 class="font-black text-xl text-slate-900">三学期</h3></div>
+                </button>
+            </div>
+        </section>
+
+        <section id="section-exam-select" class="hidden space-y-6">
+            <div class="px-4 mb-2">
+                <button onclick="switchTab('term-select')" class="bg-white/50 px-4 py-2 rounded-full text-slate-400 font-bold text-[10px] flex items-center gap-2 shadow-sm"><i class="fas fa-chevron-left"></i> 学期選択に戻る</button>
+            </div>
+            <h2 class="text-3xl font-black text-slate-900 px-4 mb-4">テスト種別</h2>
+            <div id="exam-list-container" class="grid grid-cols-1 gap-4"></div>
+        </section>
+
+        <section id="section-subject-select" class="hidden space-y-6">
+            <div class="flex items-center justify-between px-4 mb-2">
+                <button onclick="switchTab('exam-select')" class="bg-white/50 px-4 py-2 rounded-full text-slate-400 font-bold text-[10px] flex items-center gap-2 shadow-sm"><i class="fas fa-chevron-left"></i> テスト種別に戻る</button>
+                <span id="current-test-label" class="text-[10px] font-black text-indigo-600 uppercase tracking-widest bg-indigo-50 px-4 py-2 rounded-full border border-indigo-100">---</span>
+            </div>
+            <h2 class="text-3xl font-black text-slate-900 px-4 mb-4">教科を選択</h2>
+            <div id="subject-list-container" class="grid grid-cols-1 gap-4">
+                <!-- 教科ボタンはJSで動的に生成 -->
+            </div>
+        </section>
+
+        <section id="section-home" class="hidden space-y-6">
+            <div class="flex flex-col gap-2 px-2">
+                <div class="flex items-center justify-between">
+                    <button onclick="switchTab('subject-select')" class="bg-white/50 px-4 py-2 rounded-full text-slate-400 font-bold text-[10px] flex items-center gap-2 shadow-sm"><i class="fas fa-chevron-left"></i> 教科を変更</button>
+                    <span id="current-subject-label" class="text-[10px] font-black text-indigo-600 uppercase tracking-widest bg-indigo-50 px-4 py-2 rounded-full border border-indigo-100">歴史</span>
+                </div>
+                <div class="flex justify-end">
+                    <span id="current-test-label-home" class="text-[8px] font-black text-slate-400 bg-slate-100/50 px-3 py-1 rounded-full border border-white">---</span>
+                </div>
+            </div>
+
+            <div id="ai-greeting" class="glass p-6 rounded-[2.5rem] border-rose-100 bg-rose-50/20 relative overflow-hidden hidden animate-pop">
+                <div class="flex items-start gap-4">
+                    <div class="w-10 h-10 bg-rose-500 rounded-2xl flex items-center justify-center text-white shrink-0 shadow-lg shadow-rose-100">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-black text-rose-600 uppercase tracking-widest mb-1">AI 苦手分析レポート</h4>
+                        <p id="ai-greeting-text" class="text-sm font-bold text-slate-700 leading-relaxed">データを読み込んでいます...</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass p-8 rounded-[3rem] border-white/60 relative overflow-hidden group">
+                <div class="relative z-10">
+                    <h2 class="text-3xl font-black text-slate-900 mb-1 tracking-tight">AIデータ生成</h2>
+                    <p class="text-slate-500 text-sm font-medium mb-6"><span id="ai-input-subject-name">歴史</span>の重要事項を入力してください</p>
+                    <div class="space-y-3">
+                        <div class="relative">
+                            <input type="text" id="home-input" placeholder="重要キーワードを入力" class="w-full p-5 rounded-[2rem] bg-white/50 border border-white focus:bg-white focus:ring-4 focus:ring-indigo-100 outline-none transition-all font-bold placeholder-slate-300 text-slate-800">
+                            <button onclick="generateBaseData()" class="absolute right-2 top-2 bottom-2 px-6 bg-indigo-600 text-white rounded-[1.5rem] font-bold text-xs shadow-lg shadow-indigo-200 ios-btn">生成</button>
+                        </div>
+                        <button onclick="document.getElementById('image-upload').click()" class="w-full py-5 rounded-[2rem] glass-dark text-slate-700 font-black text-sm flex items-center justify-center gap-3 ios-btn border border-white/50">
+                            <i class="fas fa-camera-retro text-indigo-500"></i> 教科書スキャンで追加
+                        </button>
+                        <input type="file" id="image-upload" accept="image/*" multiple class="hidden" onchange="handleImageUpload(event, 'study')">
+                    </div>
+                </div>
+            </div>
+
+            <div id="data-list-container" class="space-y-4">
+                <div class="flex justify-between items-center px-4">
+                    <h3 class="font-black text-slate-900 text-lg">マイ・ロジック</h3>
+                    <span id="data-count" class="text-[10px] bg-indigo-100 text-indigo-600 px-3 py-1 rounded-full font-black uppercase">0 DATA</span>
+                </div>
+                <div id="study-list" class="space-y-3 px-1"></div>
+            </div>
+        </section>
+
+        <section id="section-modes" class="hidden space-y-6">
+            <div class="flex items-center justify-between px-2 mb-4">
+                 <h2 class="text-3xl font-black text-slate-900">学習モード</h2>
+                 <div class="text-right">
+                    <div id="current-subject-label-modes" class="text-[10px] font-black text-indigo-600 uppercase tracking-widest bg-indigo-50 px-4 py-2 rounded-full border border-indigo-100">---</div>
+                    <div id="current-test-label-modes" class="text-[8px] font-black text-slate-400 mt-1">---</div>
+                 </div>
+            </div>
+            <div class="grid gap-4">
+                <div onclick="switchTab('practice-setup')" class="glass p-8 rounded-[3rem] ios-btn flex items-center gap-6 border-white/50 group">
+                    <div class="w-16 h-16 bg-emerald-50 rounded-3xl flex items-center justify-center text-emerald-600 shadow-sm group-hover:bg-emerald-600 group-hover:text-white transition-all">
+                        <i class="fas fa-dumbbell text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-black text-xl text-slate-900">練習モード</h3>
+                        <p class="text-xs text-slate-500 font-bold">難易度選択 ・ ヒント付き</p>
+                    </div>
+                </div>
+                <div onclick="switchTab('anki-menu')" class="glass p-8 rounded-[3rem] ios-btn flex items-center gap-6 border-white/50 group">
+                    <div class="w-16 h-16 bg-amber-50 rounded-3xl flex items-center justify-center text-amber-500 shadow-sm group-hover:bg-amber-500 group-hover:text-white transition-all">
+                        <i class="fas fa-bolt text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-black text-xl text-slate-900">暗記モード</h3>
+                        <p class="text-xs text-slate-500 font-bold">カード形式で一問一答</p>
+                    </div>
+                </div>
+                <div onclick="showQuestionCountSelector('test')" class="glass p-8 rounded-[3rem] ios-btn flex items-center gap-6 border-white/50 group">
+                    <div class="w-16 h-16 bg-indigo-50 rounded-3xl flex items-center justify-center text-indigo-600 shadow-sm group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                        <i class="fas fa-graduation-cap text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-black text-xl text-slate-900">テストモード</h3>
+                        <p class="text-xs text-slate-500 font-bold">AIが実力を判定</p>
+                    </div>
+                </div>
+                <div onclick="analyzeAndReview()" class="glass p-8 rounded-[3rem] ios-btn flex items-center gap-6 border-rose-100 bg-rose-50/30 group">
+                    <div class="w-16 h-16 bg-rose-50 rounded-3xl flex items-center justify-center text-rose-600 shadow-sm group-hover:bg-rose-600 group-hover:text-white transition-all">
+                        <i class="fas fa-triangle-exclamation text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-black text-xl text-slate-900">苦手解析復習</h3>
+                        <p class="text-xs text-rose-500 font-bold">AIが間違えやすい問題を抽出</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="section-wordbook" class="hidden space-y-6">
+            <h2 class="text-3xl font-black text-slate-900 px-4 leading-tight">単語帳</h2>
+            
+            <div class="glass p-6 rounded-[2.5rem] border-white/60 space-y-4">
+                <div class="space-y-3">
+                    <div class="relative">
+                        <input type="text" id="wb-q-input" placeholder="用語 / 人物名 / 年号" class="w-full p-4 rounded-2xl bg-white/50 border border-white outline-none font-bold text-slate-800">
+                        <button onclick="generateWordbookAI()" class="absolute right-2 top-2 bottom-2 px-4 bg-indigo-600 text-white rounded-xl font-bold text-[10px] shadow-lg ios-btn">AI生成</button>
+                    </div>
+                    <input type="text" id="wb-a-input" placeholder="意味 / 出来事の内容" class="w-full p-4 rounded-2xl bg-white/50 border border-white outline-none font-bold text-slate-800">
+                    
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="addWordbookItem()" class="py-4 bg-indigo-600 text-white rounded-2xl font-black text-xs ios-btn shadow-lg">手動追加</button>
+                        <button onclick="document.getElementById('wb-scan-upload').click()" class="py-4 glass-dark text-slate-700 rounded-2xl font-black text-xs ios-btn border border-white/50 flex items-center justify-center gap-2">
+                            <i class="fas fa-camera text-indigo-500"></i> AIスキャン
+                        </button>
+                    </div>
+                    <input type="file" id="wb-scan-upload" accept="image/*" multiple class="hidden" onchange="handleImageUpload(event, 'wordbook')">
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <div class="flex justify-between items-center px-4">
+                    <h3 class="font-black text-slate-900 text-lg">登録単語</h3>
+                    <span id="wb-count" class="text-[10px] bg-indigo-100 text-indigo-600 px-3 py-1 rounded-full font-black uppercase">0 WORDS</span>
+                </div>
+                <div id="wb-list" class="space-y-3 px-1"></div>
+            </div>
+        </section>
+
+        <section id="section-practice-setup" class="hidden space-y-6">
+            <button onclick="switchTab('modes')" class="bg-white/50 px-5 py-2 rounded-full text-slate-400 font-bold text-xs flex items-center gap-2"><i class="fas fa-chevron-left"></i> 戻る</button>
+            <div class="glass p-8 rounded-[3rem] border-white/60 space-y-8">
+                <div>
+                    <p class="text-[10px] font-black text-slate-400 mb-5 uppercase tracking-widest text-center">難易度を選択</p>
+                    <div class="flex p-1.5 bg-slate-100/50 backdrop-blur rounded-[1.5rem] border border-white">
+                        <button onclick="setDifficulty('easy')" id="diff-easy" class="flex-1 py-3 rounded-[1rem] font-black text-xs transition-all bg-white shadow-sm text-indigo-600">初級</button>
+                        <button onclick="setDifficulty('medium')" id="diff-medium" class="flex-1 py-3 rounded-[1rem] font-black text-xs transition-all text-slate-400">中級</button>
+                        <button onclick="setDifficulty('hard')" id="diff-hard" class="flex-1 py-3 rounded-[1rem] font-black text-xs transition-all text-slate-400">上級</button>
+                    </div>
+                </div>
+                <div class="grid gap-3">
+                    <button onclick="showQuestionCountSelector('practice')" class="w-full py-5 bg-emerald-500 text-white rounded-[2rem] font-black shadow-xl shadow-emerald-100 ios-btn">練習スタート</button>
+                    <button onclick="generateAIDriven()" class="w-full py-5 bg-indigo-600 text-white rounded-[2rem] font-black shadow-xl shadow-indigo-100 ios-btn flex items-center justify-center gap-2">
+                        <i class="fas fa-magic"></i> AIにお任せ
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section id="section-anki-menu" class="hidden space-y-6 text-center">
+            <button onclick="switchTab('modes')" class="bg-white/50 px-5 py-2 rounded-full text-slate-400 font-bold text-xs flex items-center gap-2 mr-auto block"><i class="fas fa-chevron-left"></i> 戻る</button>
+            <h2 class="text-2xl font-black text-slate-900 mb-8">暗記方法を選択</h2>
+            <div class="grid grid-cols-1 gap-4">
+                <button onclick="startFlashcard()" class="glass p-12 rounded-[3rem] flex flex-col items-center gap-4 border-white ios-btn group">
+                    <i class="fas fa-clone text-amber-500 text-4xl"></i>
+                    <span class="font-black text-xl text-slate-900">フラッシュカード</span>
+                </button>
+                <button onclick="showQuestionCountSelector('anki')" class="glass p-12 rounded-[3rem] flex flex-col items-center gap-4 border-white ios-btn group">
+                    <i class="fas fa-check-double text-rose-500 text-4xl"></i>
+                    <span class="font-black text-xl text-slate-900">暗記クイズ</span>
+                </button>
+            </div>
+        </section>
+
+        <section id="section-teacher" class="hidden flex flex-col h-[75vh]">
+            <h2 class="text-3xl font-black text-slate-900 px-4 mb-4 leading-tight">AI メンター</h2>
+            <div id="chat-box" class="flex-1 overflow-y-auto p-5 space-y-4 glass rounded-[2.5rem] border-white/50 mb-4 no-scrollbar"></div>
+            <div class="flex gap-2 p-2 glass rounded-[2rem] border-white/80">
+                <input type="text" id="chat-input" placeholder="学習の疑問を質問..." class="flex-1 bg-transparent px-4 py-3 outline-none font-bold text-slate-800">
+                <button onclick="sendChatMessage()" class="bg-indigo-600 text-white w-12 h-12 rounded-2xl flex items-center justify-center ios-btn shadow-lg shadow-indigo-200">
+                    <i class="fas fa-arrow-up"></i>
+                </button>
+            </div>
+        </section>
+
+        <section id="section-execution" class="hidden space-y-6 pt-4">
+            <div class="flex justify-between items-center px-2">
+                <span id="exec-type-label" class="px-4 py-1.5 glass rounded-full text-[9px] font-black text-indigo-600 uppercase tracking-widest">練習モード</span>
+                <div id="exec-timer" class="font-mono font-black text-slate-900 bg-white/50 px-4 py-1.5 rounded-full text-xs border border-white">00:00</div>
+                <button onclick="cancelExecution()" class="w-8 h-8 glass rounded-full flex items-center justify-center text-slate-300"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div id="exec-progress-inner" class="h-full bg-indigo-500 transition-all duration-700" style="width: 0%"></div>
+            </div>
+            <div class="glass p-10 rounded-[3rem] border-white/80 min-h-[260px] flex flex-col justify-center items-center shadow-2xl shadow-indigo-100/50">
+                <p id="exec-question" class="text-xl font-black text-center text-slate-900 leading-tight"></p>
+                <div id="hint-box" class="hidden mt-8 p-4 glass-dark rounded-2xl text-slate-600 text-xs italic border-white/20">
+                    <i class="fas fa-lightbulb text-amber-500 mr-2"></i> <span id="hint-text"></span>
+                </div>
+            </div>
+            <div id="exec-options" class="grid gap-3"></div>
+            <div id="exec-feedback" class="hidden p-6 glass rounded-[2rem] text-center font-black animate-pop border-white"></div>
+        </section>
+
+        <section id="section-flashcard" class="hidden space-y-8">
+            <div class="flex justify-between items-center px-2">
+                <span id="flash-count" class="text-[10px] font-black text-slate-400 tracking-widest uppercase">0 / 0</span>
+                <button onclick="switchTab('anki-menu')" class="text-slate-300"><i class="fas fa-times-circle text-2xl"></i></button>
+            </div>
+            <div class="card-container" onclick="flipCard()">
+                <div class="card-inner" id="card-inner">
+                    <div class="card-face card-front shadow-2xl shadow-indigo-100" id="flash-front"></div>
+                    <div class="card-face card-back shadow-2xl" id="flash-back"></div>
+                </div>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="nextFlashCard()" class="flex-1 py-5 glass border-white rounded-[2rem] font-black text-slate-800 ios-btn">次へ</button>
+            </div>
+        </section>
+
+        <section id="section-result" class="hidden text-center space-y-8 py-10">
+            <div class="glass p-12 rounded-[4rem] border-white shadow-2xl shadow-indigo-100">
+                <div id="result-rank-box" class="text-[120px] leading-none font-black mb-4 italic text-transparent bg-clip-text bg-gradient-to-br from-indigo-600 to-indigo-400">S</div>
+                <h3 class="text-3xl font-black text-slate-900 mb-2">完了！</h3>
+                <p id="result-stats" class="text-slate-500 font-bold mb-8"></p>
+                <button onclick="switchTab('home')" class="py-5 px-12 bg-indigo-600 rounded-[2rem] font-black text-white shadow-xl shadow-indigo-200 ios-btn">ホームに戻る</button>
+            </div>
+        </section>
+
+        <section id="section-settings" class="hidden space-y-6 pb-12">
+            <h2 class="text-3xl font-black text-slate-900 px-4">設定</h2>
+            
+            <div class="glass rounded-[3rem] p-8 border-white">
+                <h3 class="font-black text-slate-900 text-lg mb-4 flex items-center gap-2">
+                    <i class="fas fa-user-gear text-indigo-500"></i> プロフィール設定
+                </h3>
+                <div class="space-y-6">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="col-span-2">
+                            <p class="text-[10px] text-slate-400 font-black uppercase mb-1 tracking-widest">ユーザー名</p>
+                            <input type="text" id="username-input" placeholder="Guest" class="w-full p-4 rounded-2xl bg-white/50 border border-white outline-none font-bold text-slate-800">
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-slate-400 font-black uppercase mb-1 tracking-widest">学校名</p>
+                            <input type="text" id="school-input" placeholder="〇〇中学校" class="w-full p-4 rounded-2xl bg-white/50 border border-white outline-none font-bold text-slate-800 text-xs">
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-slate-400 font-black uppercase mb-1 tracking-widest">クラス・番号</p>
+                            <input type="text" id="class-input" placeholder="1-A 10番" class="w-full p-4 rounded-2xl bg-white/50 border border-white outline-none font-bold text-slate-800 text-xs">
+                        </div>
+                    </div>
+                    <button onclick="saveUserProfile()" class="w-full py-4 bg-slate-900 text-white rounded-2xl font-bold text-sm shadow-lg ios-btn">プロフィールを保存</button>
+                </div>
+            </div>
+
+            <div class="glass rounded-[3rem] p-8 border-white">
+                <h3 class="font-black text-slate-900 text-lg mb-4 flex items-center gap-2">
+                    <i class="fas fa-microchip text-rose-500"></i> AIメンター・アプリ設定
+                </h3>
+                <div class="space-y-6">
+                    <div>
+                        <p class="text-[10px] text-slate-400 font-black uppercase mb-2 tracking-widest">AIの性格</p>
+                        <select id="ai-personality" class="w-full p-4 rounded-2xl bg-white/50 border border-white outline-none font-bold text-slate-800 appearance-none">
+                            <option value="kind">優しい先生（褒めて伸ばす）</option>
+                            <option value="strict">厳しいコーチ（結果にこだわる）</option>
+                            <option value="buddy">頼れる先輩（フラットな口調）</option>
+                            <option value="expert">無機質な天才（効率重視）</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center justify-between p-4 bg-white/30 rounded-2xl border border-white">
+                        <span class="text-xs font-black text-slate-600">自動苦手解析を有効化</span>
+                        <input type="checkbox" id="auto-analyze" checked class="w-5 h-5 accent-indigo-600">
+                    </div>
+                    <div class="flex items-center justify-between p-4 bg-white/30 rounded-2xl border border-white">
+                        <span class="text-xs font-black text-slate-600">起動画面をスキップ</span>
+                        <input type="checkbox" id="skip-splash" class="w-5 h-5 accent-indigo-600">
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass rounded-[3rem] p-8 border-white">
+                <h3 class="font-black text-slate-900 text-lg mb-4 flex items-center gap-2">
+                    <i class="fas fa-bullseye text-emerald-500"></i> 学習目標
+                </h3>
+                <div class="space-y-6">
+                    <div>
+                        <p class="text-[10px] text-slate-400 font-black uppercase mb-1 tracking-widest">
+                            <span id="settings-subject-name" class="text-indigo-600 mr-1">---</span> の目標スコア
+                        </p>
+                        <div class="relative">
+                            <input type="number" id="target-score" placeholder="90" class="w-full p-4 pr-12 rounded-2xl bg-white/50 border border-white outline-none font-bold text-slate-800">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 font-black text-slate-400">点</span>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-slate-400 font-black uppercase mb-1 tracking-widest">テスト目標（メッセージ）</p>
+                        <input type="text" id="test-goal-input" placeholder="例: 90点以上取る！" class="w-full p-4 rounded-2xl bg-white/50 border border-white outline-none font-bold text-slate-800">
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-slate-400 font-black uppercase mb-1 tracking-widest">テスト予定日</p>
+                        <input type="date" id="test-date-input" class="w-full p-4 rounded-2xl bg-white/50 border border-white outline-none font-bold text-slate-800">
+                    </div>
+                    <button onclick="saveTestSettings()" class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-sm shadow-lg shadow-indigo-100 ios-btn">目標を保存</button>
+                </div>
+            </div>
+
+            <div class="glass rounded-[3rem] p-8 border-white space-y-8">
+                <h3 class="font-black text-slate-900 text-lg">システム・データ</h3>
+                
+                <div class="space-y-4">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-folder text-indigo-500 text-xs"></i>
+                        <p class="text-[10px] text-slate-400 font-black uppercase tracking-widest"><span id="settings-subject-name-data">現在の教科</span> のデータ</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="exportData('subject')" class="py-3 bg-white/50 border border-white rounded-xl text-slate-700 font-bold text-[10px] ios-btn flex items-center justify-center gap-2">
+                            <i class="fas fa-download text-indigo-500"></i> 書き出し
+                        </button>
+                        <button onclick="triggerImport('subject')" class="py-3 bg-white/50 border border-white rounded-xl text-slate-700 font-bold text-[10px] ios-btn flex items-center justify-center gap-2">
+                            <i class="fas fa-upload text-indigo-500"></i> 読み込み
+                        </button>
+                    </div>
+                    <button onclick="resetSubjectData()" class="w-full py-3 bg-rose-50 text-rose-500 rounded-xl font-black text-[10px] ios-btn flex items-center justify-center gap-2 mt-2">
+                        <i class="fas fa-trash-can"></i> この教科のデータをリセット
+                    </button>
+                </div>
+
+                <div class="space-y-4 pt-4 border-t border-slate-100/50">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-layer-group text-amber-500 text-xs"></i>
+                        <p class="text-[10px] text-slate-400 font-black uppercase tracking-widest"><span id="settings-test-name-data">現在のテスト</span> 全体のデータ</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="exportData('test')" class="py-3 bg-white/50 border border-white rounded-xl text-slate-700 font-bold text-[10px] ios-btn flex items-center justify-center gap-2">
+                            <i class="fas fa-download text-amber-500"></i> 書き出し
+                        </button>
+                        <button onclick="triggerImport('test')" class="py-3 bg-white/50 border border-white rounded-xl text-slate-700 font-bold text-[10px] ios-btn flex items-center justify-center gap-2">
+                            <i class="fas fa-upload text-amber-500"></i> 読み込み
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pt-6 border-t border-slate-100">
+                    <p class="text-[10px] text-slate-400 font-black uppercase mb-2 tracking-widest">ユーザー識別 ID</p>
+                    <p id="settings-user-id" class="text-[8px] font-mono text-slate-400 bg-white/30 p-2 rounded-lg break-all">読み込み中...</p>
+                    <button onclick="location.reload()" class="w-full mt-4 py-3 bg-rose-50 text-rose-500 rounded-xl font-black text-[10px] ios-btn">キャッシュリセット</button>
+                </div>
+                <div class="text-center text-[8px] font-black text-slate-300 uppercase tracking-widest">Build v15.6.0-LIMITED-PRO</div>
+            </div>
+
+            <div class="glass rounded-[3rem] p-8 border-white">
+                <h3 class="font-black text-slate-900 text-lg mb-4 flex items-center gap-2">
+                    <i class="fas fa-circle-info text-blue-500"></i> ライセンス・システム情報
+                </h3>
+                <div class="space-y-4">
+                    <div>
+                        <p class="text-[10px] text-slate-400 font-black uppercase mb-1 tracking-widest">システムバージョン</p>
+                        <p class="text-xs font-bold text-slate-700">TEST PREP CORE v15.6</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-slate-400 font-black uppercase mb-1 tracking-widest">ビルド番号</p>
+                        <p class="text-[10px] font-mono text-slate-700 bg-white/50 p-2 rounded-lg">15.6.0-LIMITED-PRO</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-slate-400 font-black uppercase mb-1 tracking-widest">AI モデル</p>
+                        <p class="text-[10px] font-mono text-slate-700 bg-white/50 p-2 rounded-lg">gemini-2.5-flash-preview-09-2025</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-slate-400 font-black uppercase mb-1 tracking-widest">Google Gemini API バージョン</p>
+                        <p class="text-[10px] font-mono text-slate-700 bg-white/50 p-2 rounded-lg">v1beta</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-slate-400 font-black uppercase mb-1 tracking-widest">API キー</p>
+                        <p class="text-[10px] font-mono text-slate-400 bg-white/30 p-2 rounded-lg break-all">************************</p>
+                    </div>
+                    <div class="pt-4 border-t border-slate-100">
+                        <p class="text-[10px] text-slate-400 font-black uppercase mb-2 tracking-widest">ライセンス</p>
+                        <p class="text-[9px] text-slate-500 font-bold leading-relaxed">
+                            © 2026 TEST PREP CORE.<br>
+                            This software is licensed under the MIT License.<br>
+                            Powered by Firebase & Google Gemini API.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <input type="file" id="universal-import-file" accept="application/json" class="hidden" onchange="handleUniversalImport(event)">
+
+    <nav id="bottom-nav" class="hidden glass fixed bottom-6 left-6 right-6 z-50 px-2 py-3 rounded-[2.5rem] border-white/80 shadow-2xl shadow-black/5">
+        <div class="max-w-xl mx-auto flex justify-around items-center">
+            <button onclick="handleTabClick('home')" id="tab-home" class="flex flex-col items-center gap-1 text-slate-300 py-2 px-4">
+                <i class="fas fa-house text-lg"></i>
+                <span class="text-[8px] font-black uppercase tracking-tighter">ホーム</span>
+            </button>
+            <button onclick="handleTabClick('modes')" id="tab-modes" class="flex flex-col items-center gap-1 text-slate-300 py-2 px-4">
+                <i class="fas fa-bolt-lightning text-lg"></i>
+                <span class="text-[8px] font-black uppercase tracking-tighter">学習</span>
+            </button>
+            <button onclick="handleTabClick('wordbook')" id="tab-wordbook" class="flex flex-col items-center gap-1 text-slate-300 py-2 px-4">
+                <i class="fas fa-book-open text-lg"></i>
+                <span class="text-[8px] font-black uppercase tracking-tighter">単語帳</span>
+            </button>
+            <button onclick="handleTabClick('teacher')" id="tab-teacher" class="flex flex-col items-center gap-1 text-slate-300 py-2 px-4">
+                <i class="fas fa-brain text-lg"></i>
+                <span class="text-[8px] font-black uppercase tracking-tighter">相談</span>
+            </button>
+            <button onclick="handleTabClick('settings')" id="tab-settings" class="flex flex-col items-center gap-1 text-slate-300 py-2 px-4">
+                <i class="fas fa-sliders text-lg"></i>
+                <span class="text-[8px] font-black uppercase tracking-tighter">設定</span>
+            </button>
+        </div>
+    </nav>
+
+    <script>
+        const apiKey = "";
+        
+        let studyData = [];
+        let wordbookData = [];
+        let executionQuestions = [];
+        let performanceLogs = []; 
+        let currentIdx = 0;
+        let score = 0;
+        let currentMode = 'practice';
+        let currentDifficulty = 'easy';
+        let timerInterval;
+        let startTime;
+        let flashIdx = 0;
+        let currentUser = null;
+        let testDate = null;
+        let testGoal = "";
+        let username = "Guest";
+        
+        let selectedYear = "";
+        let selectedTerm = "";
+        let currentTestId = null;
+        let currentTestName = "";
+        let currentSubjectId = null; 
+        let currentSubjectName = ""; 
+        let syncUnsubscribes = [];
+        let currentImportType = null;
+        let skipSplashEnabled = false;
+
+        window.addEventListener('load', () => {
+            const savedSkip = localStorage.getItem('skipSplash') === 'true';
+            if (savedSkip) {
+                const splash = document.getElementById('initial-splash');
+                splash.style.display = 'none';
+            } else {
+                setTimeout(() => {
+                    const splash = document.getElementById('initial-splash');
+                    if (splash) {
+                        splash.style.opacity = '0';
+                        setTimeout(() => {
+                            splash.style.visibility = 'hidden';
+                        }, 800);
+                    }
+                }, 3000);
+            }
+        });
+
+        window.addEventListener('firebase-ready', async () => {
+            showLoading(true, "認証中...");
+            const { auth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } = window.historyApp;
+            
+            try {
+                const initAuth = async () => {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                };
+                initAuth().catch(err => { console.error("Auth failed:", err); showLoading(false); });
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (user) {
+                        document.getElementById('status-text').innerText = "ONLINE / LIMITED EDITION";
+                        document.getElementById('settings-user-id').innerText = user.uid;
+                        document.getElementById('user-display').classList.remove('hidden');
+                        showLoading(false);
+                        if (!currentTestId) switchTab('year-select');
+                    }
+                });
+            } catch (err) { showLoading(false); }
+        });
+
+        window.selectYear = (year) => { selectedYear = year; document.getElementById('display-selected-year').innerText = year; switchTab('term-select'); };
+        
+        window.selectTerm = (term) => {
+            selectedTerm = term;
+            const container = document.getElementById('exam-list-container');
+            container.innerHTML = "";
+            const exams = (term === '三学期') ? ['学年末テスト'] : ['中間テスト', '期末テスト'];
+            exams.forEach(exam => {
+                const btn = document.createElement('button');
+                btn.onclick = () => {
+                    currentTestId = `${selectedYear}-${selectedTerm}-${exam}`;
+                    currentTestName = `${selectedYear} ${selectedTerm} ${exam}`;
+                    ['current-test-label', 'current-test-label-home', 'current-test-label-modes'].forEach(id => {
+                        const el = document.getElementById(id); if(el) el.innerText = currentTestName;
+                    });
+                    renderSubjectSelection(exam);
+                    switchTab('subject-select');
+                };
+                btn.className = "glass p-10 rounded-[3rem] ios-btn flex items-center gap-6 border-white";
+                btn.innerHTML = `<div class="w-12 h-12 bg-rose-50 rounded-2xl flex items-center justify-center text-rose-500 shadow-sm"><i class="fas fa-file-signature text-xl"></i></div><div class="text-left"><h3 class="font-black text-2xl text-slate-900">${exam}</h3></div>`;
+                container.appendChild(btn);
+            });
+            switchTab('exam-select');
+        };
+
+        // 教科リストの動的生成ロジック
+        function renderSubjectSelection(examType) {
+            const container = document.getElementById('subject-list-container');
+            container.innerHTML = "";
+
+            // 基本教科
+            const baseSubjects = [
+                { id: 'japanese', name: '国語', icon: 'fa-book-open', color: 'rose' },
+                { id: 'math', name: '数学', icon: 'fa-calculator', color: 'blue' },
+                { id: 'science', name: '理科', icon: 'fa-flask', color: 'emerald' },
+                { id: 'geography', name: '地理', icon: 'fa-earth-asia', color: 'amber' },
+                { id: 'history', name: '歴史', icon: 'fa-landmark', color: 'indigo' },
+                { id: 'english', name: '英語', icon: 'fa-language', color: 'sky' }
+            ];
+
+            // 副教科（期末・学年末のみ）
+            const extraSubjects = [
+                { id: 'tech', name: '技術', icon: 'fa-microchip', color: 'slate' },
+                { id: 'home_ec', name: '家庭科', icon: 'fa-utensils', color: 'orange' },
+                { id: 'health_pe', name: '保健体育', icon: 'fa-person-running', color: 'green' }
+            ];
+
+            let list = [...baseSubjects];
+            if (examType === '期末テスト' || examType === '学年末テスト') {
+                list = [...list, ...extraSubjects];
+            }
+
+            list.forEach(sub => {
+                const btn = document.createElement('button');
+                btn.onclick = () => selectSubject(sub.id, sub.name);
+                btn.className = "glass p-8 rounded-[3rem] ios-btn flex items-center gap-6 border-white group";
+                btn.innerHTML = `
+                    <div class="w-16 h-16 bg-${sub.color}-50 rounded-3xl flex items-center justify-center text-${sub.color}-500 shadow-sm group-hover:bg-${sub.color}-500 group-hover:text-white transition-all">
+                        <i class="fas ${sub.icon} text-2xl"></i>
+                    </div>
+                    <div class="text-left">
+                        <h3 class="font-black text-xl text-slate-900">${sub.name}</h3>
+                        <p class="text-xs text-slate-500 font-bold">${sub.name}の学習データ</p>
+                    </div>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        window.selectSubject = (id, name) => {
+            currentSubjectId = id; currentSubjectName = name;
+            document.getElementById('current-subject-label').innerText = name;
+            document.getElementById('current-subject-label-modes').innerText = name;
+            document.getElementById('settings-subject-name').innerText = name;
+            document.getElementById('ai-input-subject-name').innerText = name;
+            document.getElementById('settings-subject-name-data').innerText = name;
+            document.getElementById('settings-test-name-data').innerText = currentTestName;
+            
+            syncUnsubscribes.forEach(u => u()); syncUnsubscribes = [];
+            if (currentUser && currentTestId) {
+                startDataSync(currentUser.uid, currentTestId, id);
+                document.getElementById('bottom-nav').classList.remove('hidden');
+                switchTab('home');
+            }
+        };
+
+        function startDataSync(uid, testId, subjectId) {
+            const { db, appId, collection, doc, onSnapshot } = window.historyApp;
+            if (!currentUser) return;
+            showLoading(true, `${currentSubjectName}のデータを同期中...`);
+            const basePath = ['artifacts', appId, 'users', uid, 'tests', testId, 'subjects', subjectId];
+            const errorHandler = (err) => { console.error("Sync error:", err); showLoading(false); };
+
+            syncUnsubscribes.push(onSnapshot(doc(db, 'artifacts', appId, 'users', uid, 'profile', 'personal'), (snap) => {
+                if (snap.exists()) {
+                    const data = snap.data();
+                    username = data.name || "Guest";
+                    document.getElementById('header-username').innerText = username;
+                    document.getElementById('username-input').value = username;
+                    document.getElementById('school-input').value = data.school || "";
+                    document.getElementById('class-input').value = data.classInfo || "";
+                    document.getElementById('ai-personality').value = data.aiPersonality || "kind";
+                    document.getElementById('auto-analyze').checked = data.autoAnalyze !== false;
+                    
+                    skipSplashEnabled = data.skipSplash === true;
+                    document.getElementById('skip-splash').checked = skipSplashEnabled;
+                    localStorage.setItem('skipSplash', skipSplashEnabled);
+                }
+            }, errorHandler));
+
+            syncUnsubscribes.push(onSnapshot(collection(db, ...basePath, 'studyData'), (snap) => {
+                studyData = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderList(); showLoading(false); updateAIGreeting();
+            }, errorHandler));
+
+            syncUnsubscribes.push(onSnapshot(collection(db, ...basePath, 'wordbook'), (snap) => {
+                wordbookData = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderWordbook();
+            }, errorHandler));
+
+            syncUnsubscribes.push(onSnapshot(collection(db, ...basePath, 'performance'), (snap) => {
+                performanceLogs = snap.docs.map(d => d.data()); updateAIGreeting();
+            }, errorHandler));
+
+            syncUnsubscribes.push(onSnapshot(doc(db, ...basePath, 'settings', 'general'), (snap) => {
+                if (snap.exists()) {
+                    const d = snap.data(); 
+                    testDate = d.testDate; 
+                    testGoal = d.testGoal || "";
+                    document.getElementById('test-date-input').value = testDate || "";
+                    document.getElementById('test-goal-input').value = testGoal;
+                    document.getElementById('target-score').value = d.targetScore || "";
+                } else { 
+                    testDate = null; testGoal = ""; 
+                    document.getElementById('test-date-input').value = "";
+                    document.getElementById('test-goal-input').value = "";
+                    document.getElementById('target-score').value = "";
+                }
+                updateTestCounter(); updateAIGreeting();
+            }, errorHandler));
+        }
+
+        window.saveUserProfile = async () => {
+            if (!currentUser) return;
+            const newName = document.getElementById('username-input').value.trim() || "Guest";
+            const school = document.getElementById('school-input').value.trim();
+            const classInfo = document.getElementById('class-input').value.trim();
+            const aiPersonality = document.getElementById('ai-personality').value;
+            const autoAnalyze = document.getElementById('auto-analyze').checked;
+            const skipSplash = document.getElementById('skip-splash').checked;
+
+            const { db, appId, doc, setDoc } = window.historyApp;
+            await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'personal'), { 
+                name: newName, school, classInfo, aiPersonality, autoAnalyze, skipSplash
+            }, { merge: true });
+            
+            localStorage.setItem('skipSplash', skipSplash);
+            showModal("プロフィールと設定を更新しました。");
+        };
+
+        window.generateWordbookAI = async function() {
+            const kw = document.getElementById('wb-q-input').value.trim();
+            if (!kw || !currentUser || !currentSubjectId) return;
+            showLoading(true, "AIが単語を作成中...");
+            const prompt = `${currentSubjectName}の「${kw}」に関連する重要用語を5つ作成。JSON：[{"q": "用語", "a": "意味・内容"}]`;
+            const res = await callGemini(prompt, `${currentSubjectName}学習用単語帳作成AI。JSONのみ。`);
+            if (res) {
+                try {
+                    const items = JSON.parse(extractJson(res));
+                    const { db, appId, collection, addDoc } = window.historyApp;
+                    const ref = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'tests', currentTestId, 'subjects', currentSubjectId, 'wordbook');
+                    for (const item of items) await addDoc(ref, { ...item, timestamp: Date.now() });
+                    document.getElementById('wb-q-input').value = "";
+                } catch(e) { showModal("解析エラー。"); }
+            }
+            showLoading(false);
+        };
+
+        window.addWordbookItem = async function() {
+            const q = document.getElementById('wb-q-input').value.trim();
+            const a = document.getElementById('wb-a-input').value.trim();
+            if (!q || !a || !currentUser) return;
+            const { db, appId, collection, addDoc } = window.historyApp;
+            const ref = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'tests', currentTestId, 'subjects', currentSubjectId, 'wordbook');
+            await addDoc(ref, { q, a, timestamp: Date.now() });
+            document.getElementById('wb-q-input').value = ""; document.getElementById('wb-a-input').value = "";
+        };
+
+        window.deleteWordbookItem = async (id) => {
+            const { db, appId, doc, deleteDoc } = window.historyApp;
+            await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'tests', currentTestId, 'subjects', currentSubjectId, 'wordbook', id));
+        };
+
+        function renderWordbook() {
+            const list = document.getElementById('wb-list');
+            document.getElementById('wb-count').innerText = `${wordbookData.length} WORDS`;
+            if (wordbookData.length === 0) { list.innerHTML = `<div class="text-center py-16 text-slate-300 font-bold uppercase tracking-widest text-[10px]">単語がありません</div>`; return; }
+            list.innerHTML = wordbookData.map(d => `
+                <div class="glass p-5 rounded-[2rem] border-white/80 flex justify-between items-center shadow-sm">
+                    <div class="overflow-hidden"><h4 class="font-black text-slate-800 tracking-tight">${d.q}</h4><p class="text-[10px] text-indigo-500 font-bold truncate mt-1">${d.a}</p></div>
+                    <button onclick="deleteWordbookItem('${d.id}')" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-300 hover:text-rose-500 transition-colors"><i class="fas fa-trash-can text-sm"></i></button>
+                </div>
+            `).join('');
+        }
+
+        window.exportData = async (type) => {
+            if (!currentUser || !currentTestId) return;
+            
+            if (type === 'subject') {
+                if (studyData.length === 0 && wordbookData.length === 0) return showModal("書き出すデータがありません。");
+                const data = {
+                    exportType: 'subject',
+                    subjectId: currentSubjectId,
+                    studyData: studyData,
+                    wordbook: wordbookData
+                };
+                downloadJSON(data, `${currentTestId}_${currentSubjectId}_data.json`);
+            } else if (type === 'test') {
+                showLoading(true, "テストデータを収集中...");
+                const { db, appId, collection, getDocs } = window.historyApp;
+                const allSubjects = ['japanese', 'math', 'science', 'geography', 'history', 'english', 'tech', 'home_ec', 'health_pe'];
+                const testData = { exportType: 'test', testId: currentTestId, subjects: {} };
+                let hasData = false;
+                
+                try {
+                    for (const subId of allSubjects) {
+                        const basePath = ['artifacts', appId, 'users', currentUser.uid, 'tests', currentTestId, 'subjects', subId];
+                        const studyRef = collection(db, ...basePath, 'studyData');
+                        const wordRef = collection(db, ...basePath, 'wordbook');
+                        
+                        const [studySnap, wordSnap] = await Promise.all([getDocs(studyRef), getDocs(wordRef)]);
+                        const study = studySnap.docs.map(d => d.data());
+                        const word = wordSnap.docs.map(d => d.data());
+                        
+                        if (study.length > 0 || word.length > 0) {
+                            testData.subjects[subId] = { studyData: study, wordbook: word };
+                            hasData = true;
+                        }
+                    }
+                } catch (e) {
+                    console.error(e);
+                }
+                showLoading(false);
+                if (!hasData) return showModal("書き出すデータがありません。");
+                downloadJSON(testData, `${currentTestId}_all_data.json`);
+            }
+        };
+
+        function downloadJSON(data, filename) {
+            const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = filename; a.click();
+        }
+
+        window.triggerImport = (type) => { 
+            currentImportType = type; 
+            document.getElementById('universal-import-file').click(); 
+        };
+
+        window.handleUniversalImport = (event) => {
+            const file = event.target.files[0]; if (!file || !currentImportType) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const json = JSON.parse(e.target.result);
+                    const { db, appId, collection, addDoc } = window.historyApp;
+                    showLoading(true, "インポート中...");
+                    
+                    if (currentImportType === 'subject') {
+                        if (Array.isArray(json)) {
+                            const ref = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'tests', currentTestId, 'subjects', currentSubjectId, 'studyData');
+                            for (const i of json) { if (i.q && i.a) await addDoc(ref, { q: i.q, a: i.a, timestamp: Date.now() }); }
+                        } else if (json.exportType === 'subject') {
+                            if (json.studyData) {
+                                const ref = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'tests', currentTestId, 'subjects', currentSubjectId, 'studyData');
+                                for (const i of json.studyData) { if(i.q && i.a) await addDoc(ref, { q: i.q, a: i.a, timestamp: i.timestamp || Date.now() }); }
+                            }
+                            if (json.wordbook) {
+                                const ref = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'tests', currentTestId, 'subjects', currentSubjectId, 'wordbook');
+                                for (const i of json.wordbook) { if(i.q && i.a) await addDoc(ref, { q: i.q, a: i.a, timestamp: i.timestamp || Date.now() }); }
+                            }
+                        } else {
+                            throw new Error("Invalid format");
+                        }
+                    } else if (currentImportType === 'test') {
+                        if (json.exportType === 'test' && json.subjects) {
+                            for (const [subId, data] of Object.entries(json.subjects)) {
+                                const basePath = ['artifacts', appId, 'users', currentUser.uid, 'tests', currentTestId, 'subjects', subId];
+                                if (data.studyData) {
+                                    const ref = collection(db, ...basePath, 'studyData');
+                                    for (const i of data.studyData) { if(i.q && i.a) await addDoc(ref, { q: i.q, a: i.a, timestamp: i.timestamp || Date.now() }); }
+                                }
+                                if (data.wordbook) {
+                                    const ref = collection(db, ...basePath, 'wordbook');
+                                    for (const i of data.wordbook) { if(i.q && i.a) await addDoc(ref, { q: i.q, a: i.a, timestamp: i.timestamp || Date.now() }); }
+                                }
+                            }
+                        } else {
+                            throw new Error("Invalid test data format");
+                        }
+                    }
+                    showModal("インポートが完了しました。");
+                } catch(err) { showModal("ファイル形式が正しくありません。"); console.error(err); }
+                showLoading(false);
+            };
+            reader.readAsText(file);
+            event.target.value = "";
+        };
+
+        window.resetSubjectData = async () => {
+            if (!currentUser || !currentTestId || !currentSubjectId) return;
+            showConfirmModal(`${currentSubjectName}のデータをすべて削除しますか？\n(学習データ・単語帳・成績)`, async () => {
+                showLoading(true, "データを削除中...");
+                const { db, appId, collection, doc, deleteDoc, getDocs } = window.historyApp;
+                const basePath = ['artifacts', appId, 'users', currentUser.uid, 'tests', currentTestId, 'subjects', currentSubjectId];
+                
+                try {
+                    const collectionsToReset = ['studyData', 'wordbook', 'performance'];
+                    for (const colName of collectionsToReset) {
+                        const ref = collection(db, ...basePath, colName);
+                        const snap = await getDocs(ref);
+                        for (const d of snap.docs) {
+                            await deleteDoc(doc(db, ...basePath, colName, d.id));
+                        }
+                    }
+                    showModal(`${currentSubjectName}のデータをリセットしました。`);
+                } catch(e) {
+                    console.error(e);
+                    showModal("データ削除中にエラーが発生しました。");
+                }
+                showLoading(false);
+            });
+        };
+
+        function showConfirmModal(m, onConfirm) { 
+            const div = document.createElement('div'); 
+            div.className = "fixed inset-0 z-[100] flex items-center justify-center bg-black/20 backdrop-blur-sm p-6"; 
+            div.innerHTML = `<div class="glass p-8 rounded-[2.5rem] border-white shadow-2xl max-w-sm w-full text-center animate-pop"><p class="font-bold text-slate-800 mb-6 whitespace-pre-wrap">${m}</p><div class="flex gap-3"><button onclick="this.parentElement.parentElement.parentElement.remove()" class="flex-1 py-4 glass-dark text-slate-700 border border-white/50 rounded-2xl font-black">キャンセル</button><button id="confirm-btn" class="flex-1 py-4 bg-rose-600 text-white rounded-2xl font-black shadow-lg shadow-rose-200">削除する</button></div></div>`; 
+            document.body.appendChild(div);
+            document.getElementById('confirm-btn').onclick = () => { div.remove(); onConfirm(); }; 
+        }
+
+        function updateAIGreeting() {
+            const greetingEl = document.getElementById('ai-greeting'); const textEl = document.getElementById('ai-greeting-text');
+            let message = (performanceLogs.length === 0) ? `問題を解くと、AIが${currentSubjectName}の苦手傾向を分析します。` : "分析中...";
+            if (performanceLogs.length > 0) {
+                const stats = {}; performanceLogs.forEach(log => { if (!stats[log.q]) stats[log.q] = { correct: 0, total: 0 }; stats[log.q].total++; if (log.isCorrect) stats[log.q].correct++; });
+                const weaknesses = Object.keys(stats).map(q => ({ q, rate: stats[q].correct / stats[q].total })).filter(item => item.rate < 0.6).sort((a, b) => a.rate - b.rate);
+                message = weaknesses.length > 0 ? `「${weaknesses[0].q}」周辺の理解度が低めです。重点的に復習しましょう。` : "現在のところ、非常に高い正答率を維持しています。";
+            }
+            if (testGoal) message += `<br><span class="text-rose-600 block mt-2">目標スコア達成のために：「${testGoal}」</span>`;
+            greetingEl.classList.remove('hidden'); textEl.innerHTML = message;
+        }
+
+        function updateTestCounter() {
+            const counter = document.getElementById('test-counter'); const label = document.getElementById('days-to-test');
+            if (!testDate) return counter.classList.add('hidden');
+            const diffDays = Math.ceil((new Date(testDate).setHours(0,0,0,0) - new Date().setHours(0,0,0,0)) / (1000*60*60*24));
+            counter.classList.remove('hidden'); label.innerText = diffDays > 0 ? `TEST D-${diffDays}` : (diffDays === 0 ? "TODAY" : "ENDED");
+        }
+
+        window.saveTestSettings = async () => {
+            if (!currentUser || !currentTestId || !currentSubjectId) return;
+            const { db, appId, doc, setDoc } = window.historyApp;
+            await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'tests', currentTestId, 'subjects', currentSubjectId, 'settings', 'general'), { 
+                testDate: document.getElementById('test-date-input').value, 
+                testGoal: document.getElementById('test-goal-input').value.trim(),
+                targetScore: document.getElementById('target-score').value
+            }, { merge: true });
+            showModal("学習目標を保存しました。");
+        };
+
+        window.handleTabClick = (t) => { if (!currentSubjectId && !['year-select','settings','teacher'].includes(t)) return switchTab('year-select'); switchTab(t); };
+        window.switchTab = (t) => {
+            const sections = ['year-select', 'term-select', 'exam-select', 'subject-select', 'home', 'modes', 'wordbook', 'practice-setup', 'anki-menu', 'teacher', 'execution', 'flashcard', 'result', 'settings'];
+            sections.forEach(s => document.getElementById(`section-${s}`)?.classList.add('hidden'));
+            document.getElementById(`section-${t}`)?.classList.remove('hidden');
+            document.getElementById('bottom-nav').classList.toggle('hidden', ['year-select', 'term-select', 'exam-select', 'subject-select'].includes(t));
+            const tabs = ['home', 'modes', 'wordbook', 'teacher', 'settings'];
+            tabs.forEach(tab => { const btn = document.getElementById(`tab-${tab}`); if (btn) { btn.classList.remove('tab-active'); btn.classList.add('text-slate-300'); } });
+            let mainTab = ['practice-setup', 'anki-menu', 'execution', 'flashcard', 'result'].includes(t) ? 'modes' : t;
+            const activeBtn = document.getElementById(`tab-${mainTab}`); if (activeBtn) { activeBtn.classList.add('tab-active'); activeBtn.classList.remove('text-slate-300'); }
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        };
+
+        function renderList() {
+            const list = document.getElementById('study-list');
+            document.getElementById('data-count').innerText = `${studyData.length} DATA`;
+            if (studyData.length === 0) { list.innerHTML = `<div class="text-center py-16 text-slate-300 text-[10px] font-black uppercase">データがありません</div>`; return; }
+            list.innerHTML = studyData.map(d => `
+                <div class="glass p-5 rounded-[2rem] border-white/80 flex justify-between items-center shadow-sm">
+                    <div class="overflow-hidden"><h4 class="font-black text-slate-800 tracking-tight">${d.q}</h4><p class="text-[10px] text-slate-400 font-bold truncate mt-1">${d.a}</p></div>
+                    <button onclick="deleteItem('${d.id}')" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-300 hover:text-rose-500 transition-colors"><i class="fas fa-trash-can text-sm"></i></button>
+                </div>
+            `).join('');
+        }
+
+        window.generateBaseData = async function() {
+            const kw = document.getElementById('home-input').value.trim(); if (!kw || !currentUser) return;
+            showLoading(true, "ロジック生成中...");
+            const res = await callGemini(`${currentSubjectName}の「${kw}」に関連する重要事項を3つ作成。JSON：[{"q": "用語・公式など", "a": "解説・ポイント"}]`, `${currentSubjectName}学習支援AI。`);
+            if (res) {
+                const items = JSON.parse(extractJson(res)); const { db, appId, collection, addDoc } = window.historyApp;
+                const ref = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'tests', currentTestId, 'subjects', currentSubjectId, 'studyData');
+                for (const item of items) await addDoc(ref, item); document.getElementById('home-input').value = "";
+            }
+            showLoading(false);
+        };
+
+        window.handleImageUpload = async function(event, type) {
+            const files = event.target.files; if (!files || files.length === 0) return;
+            showLoading(true, `AIスキャン中... (全${files.length}枚)`);
+            
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                await new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = async (e) => {
+                        const base64 = e.target.result.split(',')[1];
+                        const prompt = type === 'study' ? `${currentSubjectName}の画像から重要用語やポイントを抽出して解説を付与。JSON：[{"q": "用語", "a": "解説"}]` : `${currentSubjectName}の画像から単語と意味を抽出。JSON：[{"q": "単語", "a": "意味"}]`;
+                        const res = await callGeminiImage(prompt, base64);
+                        if (res) {
+                            try {
+                                const items = JSON.parse(extractJson(res));
+                                const { db, appId, collection, addDoc } = window.historyApp;
+                                const colName = (type === 'study') ? 'studyData' : 'wordbook';
+                                const ref = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'tests', currentTestId, 'subjects', currentSubjectId, colName);
+                                for (const item of items) await addDoc(ref, { ...item, timestamp: Date.now() });
+                            } catch(err) { console.error("解析エラー", err); }
+                        }
+                        resolve();
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+            showLoading(false);
+            event.target.value = "";
+        };
+
+        window.deleteItem = async (id) => {
+            const { db, appId, doc, deleteDoc } = window.historyApp;
+            await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'tests', currentTestId, 'subjects', currentSubjectId, 'studyData', id));
+        };
+
+        window.setDifficulty = (diff) => {
+            currentDifficulty = diff;
+            ['easy', 'medium', 'hard'].forEach(level => {
+                const el = document.getElementById(`diff-${level}`);
+                if (el) {
+                    if (level === diff) {
+                        el.className = "flex-1 py-3 rounded-[1rem] font-black text-xs transition-all bg-white shadow-sm text-indigo-600";
+                    } else {
+                        el.className = "flex-1 py-3 rounded-[1rem] font-black text-xs transition-all text-slate-400";
+                    }
+                }
+            });
+        };
+
+        window.showQuestionCountSelector = (mode) => {
+            const div = document.createElement('div');
+            div.className = "fixed inset-0 z-[100] flex items-center justify-center bg-black/20 backdrop-blur-sm p-6";
+            div.innerHTML = `
+                <div class="glass p-8 rounded-[2.5rem] border-white shadow-2xl max-w-sm w-full text-center animate-pop">
+                    <p class="font-bold text-slate-800 mb-6">出題数を設定</p>
+                    <div class="flex justify-center gap-3 mb-6">
+                        <button onclick="document.getElementById('q-count').value=5" class="px-4 py-2 bg-white/50 rounded-xl font-bold text-slate-700 shadow-sm">5問</button>
+                        <button onclick="document.getElementById('q-count').value=10" class="px-4 py-2 bg-white/50 rounded-xl font-bold text-slate-700 shadow-sm">10問</button>
+                        <button onclick="document.getElementById('q-count').value=20" class="px-4 py-2 bg-white/50 rounded-xl font-bold text-slate-700 shadow-sm">20問</button>
+                    </div>
+                    <input type="number" id="q-count" value="5" min="1" max="50" class="w-full p-4 mb-6 rounded-2xl bg-white/50 border border-white text-center font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-100">
+                    <div class="flex gap-3">
+                        <button onclick="this.parentElement.parentElement.parentElement.remove()" class="flex-1 py-4 glass-dark text-slate-700 border border-white/50 rounded-2xl font-black">キャンセル</button>
+                        <button onclick="
+                            const count = parseInt(document.getElementById('q-count').value) || 5;
+                            this.parentElement.parentElement.parentElement.remove();
+                            startExecution('${mode}', count);
+                        " class="flex-1 py-4 bg-indigo-600 text-white rounded-2xl font-black shadow-lg shadow-indigo-200">スタート</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(div);
+        };
+
+        window.generateAIDriven = () => startExecution('practice', 5);
+        window.analyzeAndReview = () => startExecution('review', 5);
+
+        window.startExecution = async (mode, count = 5) => {
+            currentMode = mode; showLoading(true, "問題を生成中...");
+            const data = (wordbookData.length > 0 && mode === 'anki') ? wordbookData : studyData;
+            const prompt = `${currentSubjectName}のデータを元に、${currentDifficulty}レベルの4択問題を${count}問作成。JSON：question, options, answer, hint\nデータ：${JSON.stringify(data.slice(0, 15))}`;
+            const res = await callGemini(prompt, `${currentSubjectName}問題作成AI。JSONのみ。`);
+            if (res) {
+                try {
+                    executionQuestions = JSON.parse(extractJson(res)); currentIdx = 0; score = 0; startTime = Date.now();
+                    document.getElementById('exec-type-label').innerText = mode === 'test' ? 'テストモード' : (mode === 'anki' ? '暗記クイズ' : (mode === 'review' ? '苦手解析復習' : '練習モード'));
+                    timerInterval = setInterval(updateTimer, 1000); switchTab('execution'); showQuestion();
+                } catch(e) { showModal("問題の生成に失敗しました。"); }
+            }
+            showLoading(false);
+        };
+
+        function showQuestion() {
+            const q = executionQuestions[currentIdx]; document.getElementById('exec-question').innerText = q.question;
+            document.getElementById('exec-progress-inner').style.width = `${(currentIdx / executionQuestions.length) * 100}%`;
+            document.getElementById('hint-box').classList.toggle('hidden', currentMode === 'test'); document.getElementById('hint-text').innerText = q.hint || "";
+            const optDiv = document.getElementById('exec-options'); optDiv.innerHTML = "";
+            q.options.forEach(opt => {
+                const btn = document.createElement('button'); btn.className = "glass p-5 rounded-[1.5rem] border-white/80 font-bold text-left ios-btn"; btn.innerText = opt;
+                btn.onclick = () => handleAnswer(opt, q.answer, q.question); optDiv.appendChild(btn);
+            });
+        }
+
+        async function handleAnswer(selected, correct, qText) {
+            const isCorrect = selected === correct; if (isCorrect) score++;
+            const { db, appId, collection, addDoc } = window.historyApp;
+            await addDoc(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'tests', currentTestId, 'subjects', currentSubjectId, 'performance'), { q: qText, isCorrect, timestamp: Date.now() });
+            const fb = document.getElementById('exec-feedback'); fb.innerHTML = isCorrect ? "正解！" : `不正解... <br><span class="text-xs">答え: ${correct}</span>`;
+            fb.className = `p-8 glass rounded-[2.5rem] text-center font-black ${isCorrect ? 'text-emerald-500' : 'text-rose-500'}`;
+            fb.classList.remove('hidden'); document.querySelectorAll('#exec-options button').forEach(b => b.disabled = true);
+            setTimeout(() => { fb.classList.add('hidden'); currentIdx++; if (currentIdx < executionQuestions.length) showQuestion(); else finishExecution(); }, 1500);
+        }
+
+        function finishExecution() { clearInterval(timerInterval); const r = score / executionQuestions.length; document.getElementById('result-rank-box').innerText = r === 1 ? 'S' : (r >= 0.8 ? 'A' : 'B'); document.getElementById('result-stats').innerText = `正答: ${score} / ${executionQuestions.length}`; switchTab('result'); updateAIGreeting(); }
+        window.cancelExecution = () => { clearInterval(timerInterval); switchTab('modes'); };
+        window.startFlashcard = () => { if (wordbookData.length === 0) return showModal("単語帳が空です。"); flashIdx = 0; updateFlashUI(); switchTab('flashcard'); };
+        window.flipCard = () => document.getElementById('card-inner').classList.toggle('is-flipped');
+        function updateFlashUI() { document.getcElementById('flash-count').innerText = `${flashIdx+1} / ${wordbookData.length}`; document.getElementById('flash-front').innerText = wordbookData[flashIdx].q; document.getElementById('flash-back').innerText = wordbookData[flashIdx].a; document.getElementById('card-inner').classList.remove('is-flipped'); }
+        window.nextFlashCard = () => { flashIdx++; if (flashIdx < wordbookData.length) updateFlashUI(); else switchTab('modes'); };
+
+        window.sendChatMessage = async function() {
+            const input = document.getElementById('chat-input'); const text = input.value.trim(); if (!text) return;
+            const box = document.getElementById('chat-box'); box.innerHTML += `<div class="flex gap-3 justify-end"><div class="bg-indigo-600 text-white p-4 rounded-2xl text-sm font-bold max-w-[80%]">${text}</div></div>`;
+            input.value = ""; const res = await callGemini(text + `\n(教科: ${currentSubjectName})`, `${currentSubjectName}学習メンター。`);
+            if (res) { box.innerHTML += `<div class="flex gap-3"><div class="w-8 h-8 rounded-full bg-slate-900 flex items-center justify-center text-white text-[10px]"><i class="fas fa-robot"></i></div><div class="bg-white/80 p-4 rounded-2xl text-sm font-bold shadow-sm max-w-[80%]">${res}</div></div>`; box.scrollTo(0, box.scrollHeight); }
+        };
+
+        async function callGemini(p, s) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            try { const res = await fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ contents: [{parts: [{text: p}]}], systemInstruction: {parts: [{text: s}]} }) }); const d = await res.json(); return d.candidates?.[0]?.content?.parts?.[0]?.text; } catch(e) { return null; }
+        }
+        async function callGeminiImage(p, b64) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            try { const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ parts: [{ text: p }, { inlineData: { mimeType: "image/png", data: b64 } }] }] }) }); const d = await res.json(); return d.candidates?.[0]?.content?.parts?.[0]?.text; } catch(e) { return null; }
+        }
+        function extractJson(t) { const m = t.match(/\[\s*\{.*\}\s*\]/s) || t.match(/\{\s*".*":.*\}/s); return m ? m[0] : t.replace(/```json|```/g, "").trim(); }
+        function updateTimer() { const s = Math.floor((Date.now() - startTime) / 1000); document.getElementById('exec-timer').innerText = `${Math.floor(s/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`; }
+        function showLoading(s, t) { const el = document.getElementById('loading-overlay'); if (el) { document.getElementById('loading-text').innerText = t; el.classList.toggle('hidden', !s); } }
+        function showModal(m) { const div = document.createElement('div'); div.className = "fixed inset-0 z-[100] flex items-center justify-center bg-black/20 backdrop-blur-sm p-6"; div.innerHTML = `<div class="glass p-8 rounded-[2.5rem] border-white shadow-2xl max-w-sm w-full text-center animate-pop"><p class="font-bold text-slate-800 mb-6">${m}</p><button onclick="this.parentElement.parentElement.remove()" class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black">OK</button></div>`; document.body.appendChild(div); }
+    </script>
+</body>
+</html>
